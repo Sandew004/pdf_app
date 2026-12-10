@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free Client-Side PDF Studio</title>
+
+  <!-- 1. Load Free Open-Source Libraries via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+    }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    header p {
+      color: #64748b;
+      margin-top: 4px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      padding: 10px 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+    .panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .panel.active {
+      display: block;
+    }
+    .drop-area {
+      border: 2px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 28px;
+      text-align: center;
+      margin-bottom: 16px;
+      background: #f1f5f9;
+    }
+    button.action-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    button.action-btn:hover {
+      background: var(--primary-hover);
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+    canvas {
+      max-width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-top: 12px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.07);
+    }
+    .status {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: #0369a1;
+      font-weight: 500;
+    }
+    input[type="text"], select {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>PDF Studio (100% Free & Private)</h1>
+    <p>All processing runs locally in your browser. Zero uploads to any server.</p>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('reader', this)">1. PDF Reader</button>
+    <button class="tab-btn" onclick="switchTab('pdf2img', this)">2. PDF → Images (ZIP)</button>
+    <button class="tab-btn" onclick="switchTab('merge', this)">3. Merge PDFs</button>
+    <button class="tab-btn" onclick="switchTab('split', this)">4. Extract / Split Pages</button>
+    <button class="tab-btn" onclick="switchTab('img2pdf', this)">5. Images → PDF</button>
+  </div>
+
+  <!-- TAB 1: PDF READER -->
+  <div id="reader" class="panel active">
+    <h2>Read PDF</h2>
+    <div class="drop-area">
+      <input type="file" id="readerInput" accept="application/pdf" />
+    </div>
+    <div class="controls" id="readerControls" style="display:none;">
+      <button class="action-btn" onclick="changePage(-1)">← Previous</button>
+      <span id="pageIndicator">Page 1 of 1</span>
+      <button class="action-btn" onclick="changePage(1)">Next →</button>
+      <button class="action-btn" onclick="changeZoom(0.25)">Zoom +</button>
+      <button class="action-btn" onclick="changeZoom(-0.25)">Zoom -</button>
+    </div>
+    <div style="text-align:center;">
+      <canvas id="readerCanvas"></canvas>
+    </div>
+  </div>
+
+  <!-- TAB 2: PDF TO IMAGES -->
+  <div id="pdf2img" class="panel">
+    <h2>Convert PDF Pages to Images</h2>
+    <div class="drop-area">
+      <input type="file" id="pdf2imgInput" accept="application/pdf" />
+    </div>
+    <div class="controls">
+      <label>Format:
+        <select id="imgFormat">
+          <option value="image/png">PNG (Lossless)</option>
+          <option value="image/jpeg">JPG (Smaller Size)</option>
+        </select>
+      </label>
+      <label>Quality Scale:
+        <select id="imgScale">
+          <option value="1.5">Standard (1.5x)</option>
+          <option value="2.0" selected>High / Crisp (2.0x)</option>
+          <option value="3.0">Print Quality (3.0x)</option>
+        </select>
+      </label>
+    </div>
+    <button class="action-btn" onclick="convertPdfToImages()">Convert & Download ZIP</button>
+    <div id="pdf2imgStatus" class="status"></div>
+  </div>
+
+  <!-- TAB 3: MERGE PDFS -->
+  <div id="merge" class="panel">
+    <h2>Merge Multiple PDFs into One</h2>
+    <div class="drop-area">
+      <p>Select 2 or more PDF files to combine in order:</p>
+      <input type="file" id="mergeInput" accept="application/pdf" multiple />
+    </div>
+    <button class="action-btn" onclick="mergePdfs()">Merge & Download PDF</button>
+    <div id="mergeStatus" class="status"></div>
+  </div>
+
+  <!-- TAB 4: SPLIT / EXTRACT PAGES -->
+  <div id="split" class="panel">
+    <h2>Extract Specific Pages from PDF</h2>
+    <div class="drop-area">
+      <input type="file" id="splitInput" accept="application/pdf" />
+    </div>
+    <div class="controls">
+      <label>Pages to extract (e.g. <code>1, 3, 5-7</code>):
+        <input type="text" id="pageRange" placeholder="1, 2-4" />
+      </label>
+    </div>
+    <button class="action-btn" onclick="extractPages()">Extract & Download New PDF</button>
+    <div id="splitStatus" class="status"></div>
+  </div>
+
+  <!-- TAB 5: IMAGES TO PDF -->
+  <div id="img2pdf" class="panel">
+    <h2>Combine Images (PNG/JPG) into a PDF</h2>
+    <div class="drop-area">
+      <p>Select one or more PNG/JPG images:</p>
+      <input type="file" id="img2pdfInput" accept="image/png, image/jpeg" multiple />
+    </div>
+    <button class="action-btn" onclick="imagesToPdf()">Create & Download PDF</button>
+    <div id="img2pdfStatus" class="status"></div>
+  </div>
+</div>
+
+<script>
+  // Configure PDF.js background worker
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  // Helper: Trigger browser file download
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // Tab switcher
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  /* =========================================================
+     FEATURE 1: PDF READER (Using PDF.js)
+     ========================================================= */
+  let currentPdf = null;
+  let currentPageNum = 1;
+  let currentZoom = 1.25;
+
+  document.getElementById('readerInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const buffer = await file.arrayBuffer();
+    currentPdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    currentPageNum = 1;
+    document.getElementById('readerControls').style.display = 'flex';
+    renderReaderPage();
+  });
+
+  async function renderReaderPage() {
+    if (!currentPdf) return;
+    const page = await currentPdf.getPage(currentPageNum);
+    const viewport = page.getViewport({ scale: currentZoom });
+    const canvas = document.getElementById('readerCanvas');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    document.getElementById('pageIndicator').textContent =
+      `Page ${currentPageNum} of ${currentPdf.numPages}`;
+  }
+
+  function changePage(delta) {
+    if (!currentPdf) return;
+    const target = currentPageNum + delta;
+    if (target >= 1 && target <= currentPdf.numPages) {
+      currentPageNum = target;
+      renderReaderPage();
+    }
+  }
+
+  function changeZoom(delta) {
+    if (!currentPdf) return;
+    currentZoom = Math.max(0.5, Math.min(3.0, currentZoom + delta));
+    renderReaderPage();
+  }
+
+  /* =========================================================
+     FEATURE 2: PDF TO IMAGES (Using PDF.js + JSZip)
+     ========================================================= */
+  async function convertPdfToImages() {
+    const file = document.getElementById('pdf2imgInput').files[0];
+    const status = document.getElementById('pdf2imgStatus');
+    if (!file) return alert('Please select a PDF first.');
+
+    const format = document.getElementById('imgFormat').value;
+    const scale = parseFloat(document.getElementById('imgScale').value);
+    const ext = format === 'image/png' ? 'png' : 'jpg';
+
+    status.textContent = 'Loading PDF...';
+    const buffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    const zip = new JSZip();
+
+    // Offscreen canvas for rendering pages
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+
+    for (let i = 1; i <= pdf.numPages; i++) {
+      status.textContent = `Rendering page ${i} of ${pdf.numPages}...`;
+      const page = await pdf.getPage(i);
+      const viewport = page.getViewport({ scale });
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, format, 0.92));
+      zip.file(`page-${String(i).padStart(3, '0')}.${ext}`, blob);
+    }
+
+    // Free canvas memory
+    canvas.width = 0;
+    canvas.height = 0;
+
+    status.textContent = 'Creating ZIP file...';
+    const zipBlob = await zip.generateAsync({ type: 'blob' });
+    downloadBlob(zipBlob, `${file.name.replace(/\.pdf$/i, '')}-images.zip`);
+    status.textContent = `Done! Exported ${pdf.numPages} pages.`;
+  }
+
+  /* =========================================================
+     FEATURE 3: MERGE PDFS (Using pdf-lib)
+     ========================================================= */
+  async function mergePdfs() {
+    const files = document.getElementById('mergeInput').files;
+    const status = document.getElementById('mergeStatus');
+    if (files.length < 2) return alert('Please select at least 2 PDF files.');
+
+    status.textContent = 'Merging PDFs...';
+    const { PDFDocument } = PDFLib;
+    const mergedPdf = await PDFDocument.create();
+
+    for (const file of files) {
+      const bytes = await file.arrayBuffer();
+      const pdf = await PDFDocument.load(bytes);
+      const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+      copiedPages.forEach(page => mergedPdf.addPage(page));
+    }
+
+    const savedBytes = await mergedPdf.save();
+    downloadBlob(new Blob([savedBytes], { type: 'application/pdf' }), 'merged.pdf');
+    status.textContent = `Merged ${files.length} PDFs successfully!`;
+  }
+
+  /* =========================================================
+     FEATURE 4: EXTRACT / SPLIT PAGES (Using pdf-lib)
+     ========================================================= */
+  function parsePageRanges(rangeStr, maxPages) {
+    const pages = new Set();
+    rangeStr.split(',').forEach(part => {
+      const trimmed = part.trim();
+      if (trimmed.includes('-')) {
+        const [start, end] = trimmed.split('-').map(Number);
+        for (let i = start; i <= end; i++) {
+          if (i >= 1 && i <= maxPages) pages.add(i - 1); // 0-indexed
+        }
+      } else {
+        const num = Number(trimmed);
+        if (num >= 1 && num <= maxPages) pages.add(num - 1);
+      }
+    });
+    return Array.from(pages);
+  }
+
+  async function extractPages() {
+    const file = document.getElementById('splitInput').files[0];
+    const rangeStr = document.getElementById('pageRange').value;
+    const status = document.getElementById('splitStatus');
+    if (!file || !rangeStr) return alert('Select a PDF and enter page numbers.');
+
+    const { PDFDocument } = PDFLib;
+    const bytes = await file.arrayBuffer();
+    const srcPdf = await PDFDocument.load(bytes);
+    const indices = parsePageRanges(rangeStr, srcPdf.getPageCount());
+
+    if (indices.length === 0) return alert('No valid pages found in that range.');
+
+    const newPdf = await PDFDocument.create();
+    const copiedPages = await newPdf.copyPages(srcPdf, indices);
+    copiedPages.forEach(p => newPdf.addPage(p));
+
+    const savedBytes = await newPdf.save();
+    downloadBlob(new Blob([savedBytes], { type: 'application/pdf' }), 'extracted-pages.pdf');
+    status.textContent = `Extracted ${indices.length} page(s)!`;
+  }
+
+  /* =========================================================
+     FEATURE 5: IMAGES TO PDF (Using pdf-lib)
+     ========================================================= */
+  async function imagesToPdf() {
+    const files = document.getElementById('img2pdfInput').files;
+    const status = document.getElementById('img2pdfStatus');
+    if (files.length === 0) return alert('Please select at least one image.');
+
+    status.textContent = 'Building PDF from images...';
+    const { PDFDocument } = PDFLib;
+    const pdfDoc = await PDFDocument.create();
+
+    for (const file of files) {
+      const bytes = await file.arrayBuffer();
+      const image = file.type === 'image/png'
+        ? await pdfDoc.embedPng(bytes)
+        : await pdfDoc.embedJpg(bytes);
+
+      // Create a page matching the image's exact dimensions
+      const page = pdfDoc.addPage([image.width, image.height]);
+      page.drawImage(image, {
+        x: 0,
+        y: 0,
+        width: image.width,
+        height: image.height,
+      });
+    }
+
+    const savedBytes = await pdfDoc.save();
+    downloadBlob(new Blob([savedBytes], { type: 'application/pdf' }), 'images-combined.pdf');
+    status.textContent = `Created PDF with ${files.length} image(s)!`;
+  }
+</script>
+
+</body>
+</html>
