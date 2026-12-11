@@ -2,429 +2,1231 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Free Client-Side PDF Studio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LiquidPDF — Glass Studio</title>
 
-  <!-- 1. Load Free Open-Source Libraries via CDN -->
+  <!-- Free Client-Side PDF Libraries -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
   <style>
     :root {
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --border: #e2e8f0;
-      --text: #0f172a;
+      --glass-bg: rgba(255, 255, 255, 0.58);
+      --glass-bg-strong: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --glass-shadow: 0 12px 40px rgba(31, 38, 135, 0.12);
+      --accent: #007aff;
+      --accent-hover: #005ecb;
+      --danger: #ff3b30;
+      --success: #34c759;
+      --text-main: #1d1d1f;
+      --text-muted: #515154;
+      --radius-xl: 26px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
     }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
       margin: 0;
-      padding: 20px;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      background: #e8eef7;
+      overflow-x: hidden;
+      padding: 16px;
     }
-    .container {
-      max-width: 960px;
+
+    /* Ambient iOS Liquid Wallpaper Orbs */
+    .bg-orbs {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background: linear-gradient(135deg, #dce9ff 0%, #f3e7ff 50%, #dff5ff 100%);
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.75;
+      animation: floatOrb 16s infinite alternate ease-in-out;
+    }
+    .orb-1 { width: 380px; height: 380px; background: #60a5fa; top: -80px; left: -80px; }
+    .orb-2 { width: 420px; height: 420px; background: #c084fc; bottom: -100px; right: -80px; animation-delay: -5s; }
+    .orb-3 { width: 300px; height: 300px; background: #38bdf8; top: 40%; left: 55%; animation-delay: -10s; }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, -30px) scale(1.08); }
+    }
+
+    .app-shell {
+      max-width: 1040px;
       margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
-    header {
-      text-align: center;
-      margin-bottom: 24px;
+
+    /* Liquid Glass Card Base */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      border-radius: var(--radius-xl);
     }
-    header p {
-      color: #64748b;
-      margin-top: 4px;
+
+    /* Header */
+    .topbar {
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
     }
-    .tabs {
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #007aff, #5856d6);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+      box-shadow: 0 6px 16px rgba(0, 122, 255, 0.35);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .privacy-pill {
+      background: rgba(52, 199, 89, 0.16);
+      color: #15732e;
+      border: 1px solid rgba(52, 199, 89, 0.35);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    /* Persistent Active PDF Bar (Shared Across All Tabs) */
+    .active-doc-bar {
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      transition: all 0.35s var(--spring);
+    }
+    .doc-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+    .doc-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(255, 59, 48, 0.14);
+      color: #d92d20;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 0.78rem;
+      flex-shrink: 0;
+    }
+    .doc-meta {
+      min-width: 0;
+    }
+    .doc-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .doc-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .doc-actions {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: 20px;
     }
-    .tab-btn {
-      padding: 10px 16px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      border-radius: 8px;
-      cursor: pointer;
+
+    /* Segmented iOS Liquid Navigation Bar */
+    .nav-scroll {
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 4px;
+      border-radius: 20px;
+    }
+    .nav-scroll::-webkit-scrollbar { display: none; }
+
+    .nav-pills {
+      display: flex;
+      gap: 6px;
+      min-width: max-content;
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 11px 16px;
+      border-radius: 15px;
+      font-size: 0.9rem;
       font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.28s var(--spring);
     }
-    .tab-btn.active {
-      background: var(--primary);
-      color: white;
-      border-color: var(--primary);
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.45);
+      color: var(--text-main);
     }
-    .panel {
-      display: none;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+    .nav-btn.active {
+      background: var(--glass-bg-strong);
+      color: var(--accent);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      transform: translateY(-1px);
+    }
+
+    /* Main Workspace Panel */
+    .workspace {
       padding: 24px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      min-height: 420px;
     }
-    .panel.active {
+    .tab-panel {
+      display: none;
+      animation: panelEnter 0.38s var(--spring);
+    }
+    .tab-panel.active {
       display: block;
     }
-    .drop-area {
-      border: 2px dashed #cbd5e1;
-      border-radius: 10px;
-      padding: 28px;
-      text-align: center;
-      margin-bottom: 16px;
-      background: #f1f5f9;
+    @keyframes panelEnter {
+      from { opacity: 0; transform: translateY(10px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    button.action-btn {
-      background: var(--primary);
-      color: white;
+
+    .section-header {
+      margin-bottom: 18px;
+    }
+    .section-header h2 {
+      margin: 0 0 4px;
+      font-size: 1.2rem;
+    }
+    .section-header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    /* Interactive Dropzone */
+    .dropzone {
+      border: 2px dashed rgba(0, 122, 255, 0.35);
+      background: rgba(255, 255, 255, 0.45);
+      border-radius: var(--radius-lg);
+      padding: 28px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s var(--spring);
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.8);
+      transform: scale(1.01);
+    }
+    .dropzone-icon {
+      font-size: 2rem;
+      margin-bottom: 6px;
+    }
+    .dropzone strong {
+      display: block;
+      font-size: 0.98rem;
+      margin-bottom: 4px;
+    }
+    .dropzone span {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* Buttons & Inputs */
+    .btn {
       border: none;
-      padding: 10px 18px;
-      border-radius: 8px;
+      border-radius: 13px;
+      padding: 10px 16px;
+      font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
-      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.18s var(--spring), background 0.2s, box-shadow 0.2s;
     }
-    button.action-btn:hover {
-      background: var(--primary-hover);
+    .btn:active {
+      transform: scale(0.95);
     }
-    .controls {
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(0, 122, 255, 0.28);
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+    }
+    .btn-glass:hover {
+      background: #ffffff;
+    }
+    .btn-danger {
+      background: rgba(255, 59, 48, 0.14);
+      color: var(--danger);
+    }
+    .btn-danger:hover {
+      background: rgba(255, 59, 48, 0.24);
+    }
+
+    .toolbar {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
       align-items: center;
-      flex-wrap: wrap;
-      margin: 12px 0;
+      margin-bottom: 16px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.45);
     }
-    canvas {
+
+    select, input[type="text"] {
+      padding: 9px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background: rgba(255, 255, 255, 0.85);
+      font-size: 0.88rem;
+      color: var(--text-main);
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    /* Reader Canvas */
+    .canvas-stage {
+      display: flex;
+      justify-content: center;
+      overflow: auto;
+      padding: 12px;
+      background: rgba(15, 23, 42, 0.05);
+      border-radius: var(--radius-lg);
+      min-height: 260px;
+    }
+    #readerCanvas {
       max-width: 100%;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      margin-top: 12px;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.07);
+      height: auto;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+      transition: transform 0.25s var(--spring);
     }
-    .status {
-      margin-top: 12px;
-      font-size: 0.9rem;
-      color: #0369a1;
+
+    /* Visual File List Cards (Merge & Images to PDF) */
+    .file-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+      margin: 16px 0;
+    }
+    .file-card {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      animation: panelEnter 0.3s var(--spring);
+    }
+    .file-card img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 10px;
+      background: #f1f5f9;
+    }
+    .file-card-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .file-card-meta {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+    .card-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      margin-top: auto;
+    }
+    .mini-btn {
+      flex: 1;
+      border: none;
+      background: rgba(0, 0, 0, 0.06);
+      border-radius: 8px;
+      padding: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn:hover { background: rgba(0, 0, 0, 0.12); }
+    .mini-btn.del { color: var(--danger); background: rgba(255, 59, 48, 0.1); }
+
+    /* Page Editor Thumbnail Grid */
+    .page-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .page-card {
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 16px;
+      padding: 10px;
+      text-align: center;
+      transition: transform 0.2s var(--spring);
+    }
+    .page-card:hover {
+      transform: translateY(-3px);
+    }
+    .thumb-wrap {
+      height: 170px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.04);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .thumb-wrap canvas {
+      max-width: 100%;
+      max-height: 100%;
+      transition: transform 0.3s var(--spring);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+    }
+    .page-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    /* Empty State Banner */
+    .empty-hint {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    /* Floating Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: rgba(28, 28, 30, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 0.88rem;
       font-weight: 500;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      transition: all 0.35s var(--spring);
+      z-index: 999;
+      pointer-events: none;
     }
-    input[type="text"], select {
-      padding: 8px 12px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Mobile & Tablet Optimizations */
+    @media (max-width: 640px) {
+      body { padding: 10px; }
+      .topbar { padding: 14px 16px; }
+      .workspace { padding: 16px; }
+      .nav-btn { padding: 10px 13px; font-size: 0.84rem; }
+      .file-grid, .page-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .btn { width: 100%; }
+      .doc-actions .btn { width: auto; }
     }
   </style>
 </head>
 <body>
 
-<div class="container">
-  <header>
-    <h1>PDF Studio (100% Free & Private)</h1>
-    <p>All processing runs locally in your browser. Zero uploads to any server.</p>
-  </header>
-
-  <!-- Navigation Tabs -->
-  <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('reader', this)">1. PDF Reader</button>
-    <button class="tab-btn" onclick="switchTab('pdf2img', this)">2. PDF → Images (ZIP)</button>
-    <button class="tab-btn" onclick="switchTab('merge', this)">3. Merge PDFs</button>
-    <button class="tab-btn" onclick="switchTab('split', this)">4. Extract / Split Pages</button>
-    <button class="tab-btn" onclick="switchTab('img2pdf', this)">5. Images → PDF</button>
-  </div>
-
-  <!-- TAB 1: PDF READER -->
-  <div id="reader" class="panel active">
-    <h2>Read PDF</h2>
-    <div class="drop-area">
-      <input type="file" id="readerInput" accept="application/pdf" />
-    </div>
-    <div class="controls" id="readerControls" style="display:none;">
-      <button class="action-btn" onclick="changePage(-1)">← Previous</button>
-      <span id="pageIndicator">Page 1 of 1</span>
-      <button class="action-btn" onclick="changePage(1)">Next →</button>
-      <button class="action-btn" onclick="changeZoom(0.25)">Zoom +</button>
-      <button class="action-btn" onclick="changeZoom(-0.25)">Zoom -</button>
-    </div>
-    <div style="text-align:center;">
-      <canvas id="readerCanvas"></canvas>
-    </div>
-  </div>
-
-  <!-- TAB 2: PDF TO IMAGES -->
-  <div id="pdf2img" class="panel">
-    <h2>Convert PDF Pages to Images</h2>
-    <div class="drop-area">
-      <input type="file" id="pdf2imgInput" accept="application/pdf" />
-    </div>
-    <div class="controls">
-      <label>Format:
-        <select id="imgFormat">
-          <option value="image/png">PNG (Lossless)</option>
-          <option value="image/jpeg">JPG (Smaller Size)</option>
-        </select>
-      </label>
-      <label>Quality Scale:
-        <select id="imgScale">
-          <option value="1.5">Standard (1.5x)</option>
-          <option value="2.0" selected>High / Crisp (2.0x)</option>
-          <option value="3.0">Print Quality (3.0x)</option>
-        </select>
-      </label>
-    </div>
-    <button class="action-btn" onclick="convertPdfToImages()">Convert & Download ZIP</button>
-    <div id="pdf2imgStatus" class="status"></div>
-  </div>
-
-  <!-- TAB 3: MERGE PDFS -->
-  <div id="merge" class="panel">
-    <h2>Merge Multiple PDFs into One</h2>
-    <div class="drop-area">
-      <p>Select 2 or more PDF files to combine in order:</p>
-      <input type="file" id="mergeInput" accept="application/pdf" multiple />
-    </div>
-    <button class="action-btn" onclick="mergePdfs()">Merge & Download PDF</button>
-    <div id="mergeStatus" class="status"></div>
-  </div>
-
-  <!-- TAB 4: SPLIT / EXTRACT PAGES -->
-  <div id="split" class="panel">
-    <h2>Extract Specific Pages from PDF</h2>
-    <div class="drop-area">
-      <input type="file" id="splitInput" accept="application/pdf" />
-    </div>
-    <div class="controls">
-      <label>Pages to extract (e.g. <code>1, 3, 5-7</code>):
-        <input type="text" id="pageRange" placeholder="1, 2-4" />
-      </label>
-    </div>
-    <button class="action-btn" onclick="extractPages()">Extract & Download New PDF</button>
-    <div id="splitStatus" class="status"></div>
-  </div>
-
-  <!-- TAB 5: IMAGES TO PDF -->
-  <div id="img2pdf" class="panel">
-    <h2>Combine Images (PNG/JPG) into a PDF</h2>
-    <div class="drop-area">
-      <p>Select one or more PNG/JPG images:</p>
-      <input type="file" id="img2pdfInput" accept="image/png, image/jpeg" multiple />
-    </div>
-    <button class="action-btn" onclick="imagesToPdf()">Create & Download PDF</button>
-    <div id="img2pdfStatus" class="status"></div>
-  </div>
+<div class="bg-orbs">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
 </div>
 
+<!-- Hidden Shared PDF File Input -->
+<input type="file" id="globalPdfInput" accept="application/pdf" hidden />
+
+<div class="app-shell">
+  <!-- Header -->
+  <header class="glass topbar">
+    <div class="brand">
+      <div class="brand-icon">PDF</div>
+      <div>
+        <h1>LiquidPDF Studio</h1>
+        <p>Read, edit, convert & combine — 100% on your device</p>
+      </div>
+    </div>
+    <span class="privacy-pill">Private • Offline Ready</span>
+  </header>
+
+  <!-- Persistent Attached PDF Bar (Stays synced across all tabs) -->
+  <section class="glass active-doc-bar" id="activeDocBar">
+    <div class="doc-info">
+      <div class="doc-badge" id="docBadge">NONE</div>
+      <div class="doc-meta">
+        <div class="doc-name" id="docName">No active PDF attached</div>
+        <div class="doc-sub" id="docSub">Attach a PDF once to use across Read, Edit, Split & Image export</div>
+      </div>
+    </div>
+    <div class="doc-actions">
+      <button class="btn btn-primary" onclick="triggerGlobalPdf()">
+        <span id="attachBtnText">+ Attach PDF</span>
+      </button>
+      <button class="btn btn-danger" id="clearPdfBtn" style="display:none;" onclick="clearActivePdf()">Remove</button>
+    </div>
+  </section>
+
+  <!-- Navigation Tabs -->
+  <nav class="glass nav-scroll">
+    <div class="nav-pills">
+      <button class="nav-btn active" onclick="switchTab('read', this)">Read</button>
+      <button class="nav-btn" onclick="switchTab('edit', this)">Edit & Organize</button>
+      <button class="nav-btn" onclick="switchTab('pdf2img', this)">PDF → Images</button>
+      <button class="nav-btn" onclick="switchTab('img2pdf', this)">Images → PDF</button>
+      <button class="nav-btn" onclick="switchTab('merge', this)">Merge PDFs</button>
+      <button class="nav-btn" onclick="switchTab('split', this)">Extract Pages</button>
+    </div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <main class="glass workspace">
+
+    <!-- 1. READ PDF -->
+    <section id="tab-read" class="tab-panel active">
+      <div class="section-header">
+        <h2>PDF Reader</h2>
+        <p>View your attached PDF with smooth zoom and page navigation.</p>
+      </div>
+
+      <div id="readEmpty" class="dropzone" onclick="triggerGlobalPdf()">
+        <div class="dropzone-icon">📄</div>
+        <strong>Tap or drop a PDF here to start reading</strong>
+        <span>Once attached, it remains available in all other tabs</span>
+      </div>
+
+      <div id="readWorkspace" style="display:none;">
+        <div class="toolbar">
+          <button class="btn btn-glass" onclick="changeReadPage(-1)">← Prev</button>
+          <span id="readPageLabel" style="font-weight:600; font-size:0.9rem;">Page 1 / 1</span>
+          <button class="btn btn-glass" onclick="changeReadPage(1)">Next →</button>
+          <div style="flex:1;"></div>
+          <button class="btn btn-glass" onclick="changeReadZoom(-0.2)">−</button>
+          <span id="readZoomLabel" style="font-size:0.85rem; font-weight:600;">100%</span>
+          <button class="btn btn-glass" onclick="changeReadZoom(0.2)">+</button>
+        </div>
+        <div class="canvas-stage">
+          <canvas id="readerCanvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. EDIT & ORGANIZE PDF -->
+    <section id="tab-edit" class="tab-panel">
+      <div class="section-header">
+        <h2>Edit & Organize Pages</h2>
+        <p>Rotate pages, reorder sequence, or delete unwanted pages, then save as a new PDF.</p>
+      </div>
+
+      <div id="editEmpty" class="dropzone" onclick="triggerGlobalPdf()">
+        <div class="dropzone-icon">✂️</div>
+        <strong>Attach a PDF to edit its pages</strong>
+        <span>Rotate 90°, rearrange order, or remove pages visually</span>
+      </div>
+
+      <div id="editWorkspace" style="display:none;">
+        <div class="toolbar">
+          <button class="btn btn-glass" onclick="rotateAllPages()">↻ Rotate All 90°</button>
+          <button class="btn btn-glass" onclick="resetEditor()">Reset Edits</button>
+          <div style="flex:1;"></div>
+          <button class="btn btn-primary" onclick="exportEditedPdf()">Save Edited PDF</button>
+        </div>
+        <div id="editPageGrid" class="page-grid"></div>
+      </div>
+    </section>
+
+    <!-- 3. PDF TO IMAGES -->
+    <section id="tab-pdf2img" class="tab-panel">
+      <div class="section-header">
+        <h2>Convert Attached PDF to Images</h2>
+        <p>Export every page of your active PDF as high-resolution PNG or JPG files in a ZIP.</p>
+      </div>
+
+      <div id="pdf2imgEmpty" class="dropzone" onclick="triggerGlobalPdf()">
+        <div class="dropzone-icon">🖼️</div>
+        <strong>Attach a PDF to convert into images</strong>
+        <span>Supports PNG and print-quality JPG export</span>
+      </div>
+
+      <div id="pdf2imgWorkspace" style="display:none;">
+        <div class="toolbar">
+          <label style="font-size:0.88rem; font-weight:600;">Format:
+            <select id="imgFormat">
+              <option value="image/png">PNG (Crisp Text)</option>
+              <option value="image/jpeg">JPG (Compact Size)</option>
+            </select>
+          </label>
+          <label style="font-size:0.88rem; font-weight:600;">Resolution:
+            <select id="imgScale">
+              <option value="1.5">Standard (1.5x)</option>
+              <option value="2.0" selected>High HD (2.0x)</option>
+              <option value="3.0">Ultra Print (3.0x)</option>
+            </select>
+          </label>
+          <div style="flex:1;"></div>
+          <button class="btn btn-primary" onclick="convertActivePdfToImages()">Download Images (.ZIP)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. IMAGES TO PDF (NEW & VISUAL) -->
+    <section id="tab-img2pdf" class="tab-panel">
+      <div class="section-header">
+        <h2>Create New PDF from Images</h2>
+        <p>Add PNG or JPG photos, arrange their order, and build a single clean PDF.</p>
+      </div>
+
+      <input type="file" id="imgPicker" accept="image/png, image/jpeg" multiple hidden />
+      <div class="dropzone" onclick="document.getElementById('imgPicker').click()">
+        <div class="dropzone-icon">📸</div>
+        <strong>Tap or drop PNG / JPG images here</strong>
+        <span>You can add more images anytime and reorder them below</span>
+      </div>
+
+      <div id="imgPreviewGrid" class="file-grid"></div>
+
+      <div id="img2pdfActions" style="display:none; margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="buildPdfFromImages()">Create & Download PDF</button>
+        <button class="btn btn-glass" onclick="document.getElementById('imgPicker').click()">+ Add More Images</button>
+        <button class="btn btn-danger" onclick="clearSelectedImages()">Clear All</button>
+      </div>
+    </section>
+
+    <!-- 5. MERGE MULTIPLE PDFS -->
+    <section id="tab-merge" class="tab-panel">
+      <div class="section-header">
+        <h2>Merge Multiple PDFs</h2>
+        <p>Your currently attached PDF is automatically included first. Add more PDFs to combine.</p>
+      </div>
+
+      <input type="file" id="mergePicker" accept="application/pdf" multiple hidden />
+      <div class="dropzone" onclick="document.getElementById('mergePicker').click()">
+        <div class="dropzone-icon">📚</div>
+        <strong>Tap to add PDF files to merge</strong>
+        <span>Reorder files using the arrows before merging</span>
+      </div>
+
+      <div id="mergeFileList" class="file-grid"></div>
+
+      <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="mergeQueuedPdfs()">Merge & Download PDF</button>
+        <button class="btn btn-glass" onclick="document.getElementById('mergePicker').click()">+ Add More PDFs</button>
+      </div>
+    </section>
+
+    <!-- 6. SPLIT / EXTRACT PAGES -->
+    <section id="tab-split" class="tab-panel">
+      <div class="section-header">
+        <h2>Extract Specific Pages</h2>
+        <p>Pull selected pages from your active PDF into a standalone document.</p>
+      </div>
+
+      <div id="splitEmpty" class="dropzone" onclick="triggerGlobalPdf()">
+        <div class="dropzone-icon">📑</div>
+        <strong>Attach a PDF to extract pages</strong>
+        <span>Extract single pages or ranges like 1, 3-5</span>
+      </div>
+
+      <div id="splitWorkspace" style="display:none;">
+        <div class="toolbar">
+          <label style="font-size:0.88rem; font-weight:600;">Page Numbers:
+            <input type="text" id="splitRangeInput" placeholder="e.g. 1, 3-5, 8" />
+          </label>
+          <button class="btn btn-primary" onclick="extractFromActivePdf()">Extract & Download PDF</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
 <script>
-  // Configure PDF.js background worker
   pdfjsLib.GlobalWorkerOptions.workerSrc =
     'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-  // Helper: Trigger browser file download
+  /* =========================================================
+     SHARED APPLICATION STATE (Persists across all tabs)
+     ========================================================= */
+  const state = {
+    activeFile: null,      // { name, size, bytes (ArrayBuffer), pdfJsDoc, numPages }
+    readPage: 1,
+    readZoom: 1.15,
+    editPages: [],         // [{ origIndex, rotation }]
+    selectedImages: [],    // [{ name, size, type, bytes, previewUrl }]
+    mergeQueue: []         // [{ name, size, bytes }]
+  };
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return '0 KB';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  }
+
   function downloadBlob(blob, filename) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
     a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  // Tab switcher
-  function switchTab(tabId, btn) {
-    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById(tabId).classList.add('active');
-    btn.classList.add('active');
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
   /* =========================================================
-     FEATURE 1: PDF READER (Using PDF.js)
+     NAVIGATION & DRAG-AND-DROP
      ========================================================= */
-  let currentPdf = null;
-  let currentPageNum = 1;
-  let currentZoom = 1.25;
+  function switchTab(tabKey, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabKey).classList.add('active');
+    btn.classList.add('active');
 
-  document.getElementById('readerInput').addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const buffer = await file.arrayBuffer();
-    currentPdf = await pdfjsLib.getDocument({ data: buffer }).promise;
-    currentPageNum = 1;
-    document.getElementById('readerControls').style.display = 'flex';
-    renderReaderPage();
+    if (tabKey === 'edit' && state.activeFile) {
+      renderEditorThumbnails();
+    }
+  }
+
+  // Enable drag & drop across dropzones
+  document.querySelectorAll('.dropzone').forEach(zone => {
+    zone.addEventListener('dragover', e => {
+      e.preventDefault();
+      zone.classList.add('dragover');
+    });
+    zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+    zone.addEventListener('drop', async e => {
+      e.preventDefault();
+      zone.classList.remove('dragover');
+      const files = Array.from(e.dataTransfer.files);
+      if (!files.length) return;
+
+      const pdfs = files.filter(f => f.type === 'application/pdf');
+      const imgs = files.filter(f => f.type.startsWith('image/'));
+
+      if (pdfs.length) await loadSharedPdf(pdfs[0]);
+      if (imgs.length) await addImagesToBuilder(imgs);
+    });
   });
 
-  async function renderReaderPage() {
-    if (!currentPdf) return;
-    const page = await currentPdf.getPage(currentPageNum);
-    const viewport = page.getViewport({ scale: currentZoom });
+  /* =========================================================
+     SHARED PDF ATTACHMENT ENGINE
+     ========================================================= */
+  function triggerGlobalPdf() {
+    document.getElementById('globalPdfInput').click();
+  }
+
+  document.getElementById('globalPdfInput').addEventListener('change', async (e) => {
+    if (e.target.files[0]) {
+      await loadSharedPdf(e.target.files[0]);
+      e.target.value = '';
+    }
+  });
+
+  async function loadSharedPdf(file) {
+    showToast('Loading PDF into workspace...');
+    const rawBytes = await file.arrayBuffer();
+    // Clone buffer so PDF.js worker transfer doesn't detach pdf-lib's copy
+    const pdfJsDoc = await pdfjsLib.getDocument({ data: rawBytes.slice(0) }).promise;
+
+    state.activeFile = {
+      name: file.name,
+      size: file.size,
+      bytes: rawBytes,
+      pdfJsDoc,
+      numPages: pdfJsDoc.numPages
+    };
+
+    state.readPage = 1;
+    state.editPages = Array.from({ length: pdfJsDoc.numPages }, (_, i) => ({
+      origIndex: i,
+      rotation: 0
+    }));
+
+    // Also seed merge queue if empty
+    if (state.mergeQueue.length === 0) {
+      state.mergeQueue.push({
+        name: file.name,
+        size: file.size,
+        bytes: rawBytes
+      });
+      renderMergeList();
+    }
+
+    syncAllTabsWithActivePdf();
+    showToast(`Attached "${file.name}" (${pdfJsDoc.numPages} pages)`);
+  }
+
+  function clearActivePdf() {
+    state.activeFile = null;
+    state.editPages = [];
+    syncAllTabsWithActivePdf();
+    showToast('Removed active PDF');
+  }
+
+  function syncAllTabsWithActivePdf() {
+    const hasPdf = Boolean(state.activeFile);
+
+    // Top Active Document Bar
+    document.getElementById('docBadge').textContent = hasPdf ? 'PDF' : 'NONE';
+    document.getElementById('docName').textContent = hasPdf
+      ? state.activeFile.name
+      : 'No active PDF attached';
+    document.getElementById('docSub').textContent = hasPdf
+      ? `${state.activeFile.numPages} pages • ${formatBytes(state.activeFile.size)} • Ready in all tabs`
+      : 'Attach a PDF once to use across Read, Edit, Split & Image export';
+    document.getElementById('attachBtnText').textContent = hasPdf ? 'Change PDF' : '+ Attach PDF';
+    document.getElementById('clearPdfBtn').style.display = hasPdf ? 'inline-flex' : 'none';
+
+    // Toggle Empty vs Workspace states across dependent tabs
+    ['read', 'edit', 'pdf2img', 'split'].forEach(section => {
+      document.getElementById(section + 'Empty').style.display = hasPdf ? 'none' : 'block';
+      document.getElementById(section + 'Workspace').style.display = hasPdf ? 'block' : 'none';
+    });
+
+    if (hasPdf) {
+      renderReadCanvas();
+      renderEditorThumbnails();
+    }
+  }
+
+  /* =========================================================
+     1. PDF READER
+     ========================================================= */
+  async function renderReadCanvas() {
+    if (!state.activeFile) return;
+    const page = await state.activeFile.pdfJsDoc.getPage(state.readPage);
+    const viewport = page.getViewport({ scale: state.readZoom });
     const canvas = document.getElementById('readerCanvas');
     const ctx = canvas.getContext('2d');
 
     canvas.width = viewport.width;
     canvas.height = viewport.height;
-
     await page.render({ canvasContext: ctx, viewport }).promise;
-    document.getElementById('pageIndicator').textContent =
-      `Page ${currentPageNum} of ${currentPdf.numPages}`;
+
+    document.getElementById('readPageLabel').textContent =
+      `Page ${state.readPage} / ${state.activeFile.numPages}`;
+    document.getElementById('readZoomLabel').textContent =
+      `${Math.round(state.readZoom * 100)}%`;
   }
 
-  function changePage(delta) {
-    if (!currentPdf) return;
-    const target = currentPageNum + delta;
-    if (target >= 1 && target <= currentPdf.numPages) {
-      currentPageNum = target;
-      renderReaderPage();
+  function changeReadPage(delta) {
+    if (!state.activeFile) return;
+    const next = state.readPage + delta;
+    if (next >= 1 && next <= state.activeFile.numPages) {
+      state.readPage = next;
+      renderReadCanvas();
     }
   }
 
-  function changeZoom(delta) {
-    if (!currentPdf) return;
-    currentZoom = Math.max(0.5, Math.min(3.0, currentZoom + delta));
-    renderReaderPage();
+  function changeReadZoom(delta) {
+    if (!state.activeFile) return;
+    state.readZoom = Math.max(0.5, Math.min(2.6, +(state.readZoom + delta).toFixed(2)));
+    renderReadCanvas();
   }
 
   /* =========================================================
-     FEATURE 2: PDF TO IMAGES (Using PDF.js + JSZip)
+     2. VISUAL PAGE EDITOR (Rotate, Reorder, Delete)
      ========================================================= */
-  async function convertPdfToImages() {
-    const file = document.getElementById('pdf2imgInput').files[0];
-    const status = document.getElementById('pdf2imgStatus');
-    if (!file) return alert('Please select a PDF first.');
+  async function renderEditorThumbnails() {
+    if (!state.activeFile) return;
+    const grid = document.getElementById('editPageGrid');
+    grid.innerHTML = '';
 
+    for (let idx = 0; idx < state.editPages.length; idx++) {
+      const item = state.editPages[idx];
+      const card = document.createElement('div');
+      card.className = 'page-card';
+
+      const thumbWrap = document.createElement('div');
+      thumbWrap.className = 'thumb-wrap';
+      const canvas = document.createElement('canvas');
+      canvas.style.transform = `rotate(${item.rotation}deg)`;
+      thumbWrap.appendChild(canvas);
+
+      const label = document.createElement('div');
+      label.className = 'page-label';
+      label.textContent = `Page ${idx + 1} (Orig #${item.origIndex + 1})`;
+
+      const actions = document.createElement('div');
+      actions.className = 'card-actions';
+      actions.innerHTML = `
+        <button class="mini-btn" title="Move Left" onclick="moveEditPage(${idx}, -1)">◀</button>
+        <button class="mini-btn" title="Rotate 90°" onclick="rotateEditPage(${idx})">↻</button>
+        <button class="mini-btn" title="Move Right" onclick="moveEditPage(${idx}, 1)">▶</button>
+        <button class="mini-btn del" title="Delete Page" onclick="deleteEditPage(${idx})">✕</button>
+      `;
+
+      card.append(thumbWrap, label, actions);
+      grid.appendChild(card);
+
+      // Render thumbnail asynchronously
+      const page = await state.activeFile.pdfJsDoc.getPage(item.origIndex + 1);
+      const viewport = page.getViewport({ scale: 0.35 });
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    }
+  }
+
+  function rotateEditPage(idx) {
+    state.editPages[idx].rotation = (state.editPages[idx].rotation + 90) % 360;
+    renderEditorThumbnails();
+  }
+
+  function rotateAllPages() {
+    state.editPages.forEach(p => p.rotation = (p.rotation + 90) % 360);
+    renderEditorThumbnails();
+  }
+
+  function moveEditPage(idx, dir) {
+    const target = idx + dir;
+    if (target < 0 || target >= state.editPages.length) return;
+    [state.editPages[idx], state.editPages[target]] = [state.editPages[target], state.editPages[idx]];
+    renderEditorThumbnails();
+  }
+
+  function deleteEditPage(idx) {
+    if (state.editPages.length <= 1) return showToast('A PDF must keep at least 1 page');
+    state.editPages.splice(idx, 1);
+    renderEditorThumbnails();
+  }
+
+  function resetEditor() {
+    if (!state.activeFile) return;
+    state.editPages = Array.from({ length: state.activeFile.numPages }, (_, i) => ({
+      origIndex: i,
+      rotation: 0
+    }));
+    renderEditorThumbnails();
+    showToast('Edits reset to original PDF');
+  }
+
+  async function exportEditedPdf() {
+    if (!state.activeFile) return;
+    showToast('Building edited PDF...');
+    const { PDFDocument, degrees } = PDFLib;
+    const srcDoc = await PDFDocument.load(state.activeFile.bytes.slice(0));
+    const outDoc = await PDFDocument.create();
+
+    for (const item of state.editPages) {
+      const [copied] = await outDoc.copyPages(srcDoc, [item.origIndex]);
+      const existingRot = copied.getRotation().angle;
+      copied.setRotation(degrees((existingRot + item.rotation) % 360));
+      outDoc.addPage(copied);
+    }
+
+    const bytes = await outDoc.save();
+    downloadBlob(
+      new Blob([bytes], { type: 'application/pdf' }),
+      state.activeFile.name.replace(/\.pdf$/i, '-edited.pdf')
+    );
+    showToast('Edited PDF downloaded!');
+  }
+
+  /* =========================================================
+     3. PDF TO IMAGES (ZIP)
+     ========================================================= */
+  async function convertActivePdfToImages() {
+    if (!state.activeFile) return;
     const format = document.getElementById('imgFormat').value;
     const scale = parseFloat(document.getElementById('imgScale').value);
     const ext = format === 'image/png' ? 'png' : 'jpg';
 
-    status.textContent = 'Loading PDF...';
-    const buffer = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
     const zip = new JSZip();
-
-    // Offscreen canvas for rendering pages
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
+    const total = state.activeFile.numPages;
 
-    for (let i = 1; i <= pdf.numPages; i++) {
-      status.textContent = `Rendering page ${i} of ${pdf.numPages}...`;
-      const page = await pdf.getPage(i);
+    for (let i = 1; i <= total; i++) {
+      showToast(`Rendering page ${i} of ${total}...`);
+      const page = await state.activeFile.pdfJsDoc.getPage(i);
       const viewport = page.getViewport({ scale });
       canvas.width = viewport.width;
       canvas.height = viewport.height;
-
       await page.render({ canvasContext: ctx, viewport }).promise;
 
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, format, 0.92));
+      const blob = await new Promise(r => canvas.toBlob(r, format, 0.92));
       zip.file(`page-${String(i).padStart(3, '0')}.${ext}`, blob);
     }
+    canvas.width = 0; canvas.height = 0;
 
-    // Free canvas memory
-    canvas.width = 0;
-    canvas.height = 0;
-
-    status.textContent = 'Creating ZIP file...';
     const zipBlob = await zip.generateAsync({ type: 'blob' });
-    downloadBlob(zipBlob, `${file.name.replace(/\.pdf$/i, '')}-images.zip`);
-    status.textContent = `Done! Exported ${pdf.numPages} pages.`;
+    downloadBlob(zipBlob, state.activeFile.name.replace(/\.pdf$/i, '-images.zip'));
+    showToast(`Exported ${total} pages as ${ext.toUpperCase()}!`);
   }
 
   /* =========================================================
-     FEATURE 3: MERGE PDFS (Using pdf-lib)
+     4. CREATE NEW PDF FROM IMAGES
      ========================================================= */
-  async function mergePdfs() {
-    const files = document.getElementById('mergeInput').files;
-    const status = document.getElementById('mergeStatus');
-    if (files.length < 2) return alert('Please select at least 2 PDF files.');
+  document.getElementById('imgPicker').addEventListener('change', async (e) => {
+    await addImagesToBuilder(Array.from(e.target.files));
+    e.target.value = '';
+  });
 
-    status.textContent = 'Merging PDFs...';
-    const { PDFDocument } = PDFLib;
-    const mergedPdf = await PDFDocument.create();
-
+  async function addImagesToBuilder(files) {
     for (const file of files) {
+      if (!file.type.startsWith('image/')) continue;
       const bytes = await file.arrayBuffer();
-      const pdf = await PDFDocument.load(bytes);
-      const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
-      copiedPages.forEach(page => mergedPdf.addPage(page));
+      state.selectedImages.push({
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        bytes,
+        previewUrl: URL.createObjectURL(file)
+      });
     }
-
-    const savedBytes = await mergedPdf.save();
-    downloadBlob(new Blob([savedBytes], { type: 'application/pdf' }), 'merged.pdf');
-    status.textContent = `Merged ${files.length} PDFs successfully!`;
+    renderImageBuilderGrid();
   }
 
-  /* =========================================================
-     FEATURE 4: EXTRACT / SPLIT PAGES (Using pdf-lib)
-     ========================================================= */
-  function parsePageRanges(rangeStr, maxPages) {
-    const pages = new Set();
-    rangeStr.split(',').forEach(part => {
-      const trimmed = part.trim();
-      if (trimmed.includes('-')) {
-        const [start, end] = trimmed.split('-').map(Number);
-        for (let i = start; i <= end; i++) {
-          if (i >= 1 && i <= maxPages) pages.add(i - 1); // 0-indexed
-        }
-      } else {
-        const num = Number(trimmed);
-        if (num >= 1 && num <= maxPages) pages.add(num - 1);
-      }
+  function renderImageBuilderGrid() {
+    const grid = document.getElementById('imgPreviewGrid');
+    const actions = document.getElementById('img2pdfActions');
+    grid.innerHTML = '';
+    actions.style.display = state.selectedImages.length ? 'flex' : 'none';
+
+    state.selectedImages.forEach((img, idx) => {
+      const card = document.createElement('div');
+      card.className = 'file-card';
+      card.innerHTML = `
+        <img src="${img.previewUrl}" alt="${img.name}" />
+        <div class="file-card-title">${idx + 1}. ${img.name}</div>
+        <div class="file-card-meta">${formatBytes(img.size)}</div>
+        <div class="card-actions">
+          <button class="mini-btn" onclick="moveBuilderImg(${idx}, -1)">◀</button>
+          <button class="mini-btn" onclick="moveBuilderImg(${idx}, 1)">▶</button>
+          <button class="mini-btn del" onclick="removeBuilderImg(${idx})">✕</button>
+        </div>
+      `;
+      grid.appendChild(card);
     });
-    return Array.from(pages);
   }
 
-  async function extractPages() {
-    const file = document.getElementById('splitInput').files[0];
-    const rangeStr = document.getElementById('pageRange').value;
-    const status = document.getElementById('splitStatus');
-    if (!file || !rangeStr) return alert('Select a PDF and enter page numbers.');
-
-    const { PDFDocument } = PDFLib;
-    const bytes = await file.arrayBuffer();
-    const srcPdf = await PDFDocument.load(bytes);
-    const indices = parsePageRanges(rangeStr, srcPdf.getPageCount());
-
-    if (indices.length === 0) return alert('No valid pages found in that range.');
-
-    const newPdf = await PDFDocument.create();
-    const copiedPages = await newPdf.copyPages(srcPdf, indices);
-    copiedPages.forEach(p => newPdf.addPage(p));
-
-    const savedBytes = await newPdf.save();
-    downloadBlob(new Blob([savedBytes], { type: 'application/pdf' }), 'extracted-pages.pdf');
-    status.textContent = `Extracted ${indices.length} page(s)!`;
+  function moveBuilderImg(idx, dir) {
+    const target = idx + dir;
+    if (target < 0 || target >= state.selectedImages.length) return;
+    [state.selectedImages[idx], state.selectedImages[target]] =
+      [state.selectedImages[target], state.selectedImages[idx]];
+    renderImageBuilderGrid();
   }
 
-  /* =========================================================
-     FEATURE 5: IMAGES TO PDF (Using pdf-lib)
-     ========================================================= */
-  async function imagesToPdf() {
-    const files = document.getElementById('img2pdfInput').files;
-    const status = document.getElementById('img2pdfStatus');
-    if (files.length === 0) return alert('Please select at least one image.');
+  function removeBuilderImg(idx) {
+    URL.revokeObjectURL(state.selectedImages[idx].previewUrl);
+    state.selectedImages.splice(idx, 1);
+    renderImageBuilderGrid();
+  }
 
-    status.textContent = 'Building PDF from images...';
+  function clearSelectedImages() {
+    state.selectedImages.forEach(i => URL.revokeObjectURL(i.previewUrl));
+    state.selectedImages = [];
+    renderImageBuilderGrid();
+  }
+
+  async function buildPdfFromImages() {
+    if (!state.selectedImages.length) return;
+    showToast('Creating PDF from images...');
     const { PDFDocument } = PDFLib;
     const pdfDoc = await PDFDocument.create();
 
-    for (const file of files) {
-      const bytes = await file.arrayBuffer();
-      const image = file.type === 'image/png'
-        ? await pdfDoc.embedPng(bytes)
-        : await pdfDoc.embedJpg(bytes);
-
-      // Create a page matching the image's exact dimensions
-      const page = pdfDoc.addPage([image.width, image.height]);
-      page.drawImage(image, {
-        x: 0,
-        y: 0,
-        width: image.width,
-        height: image.height,
-      });
+    for (const item of state.selectedImages) {
+      const embedded = item.type === 'image/png'
+        ? await pdfDoc.embedPng(item.bytes)
+        : await pdfDoc.embedJpg(item.bytes);
+      const page = pdfDoc.addPage([embedded.width, embedded.height]);
+      page.drawImage(embedded, { x: 0, y: 0, width: embedded.width, height: embedded.height });
     }
 
-    const savedBytes = await pdfDoc.save();
-    downloadBlob(new Blob([savedBytes], { type: 'application/pdf' }), 'images-combined.pdf');
-    status.textContent = `Created PDF with ${files.length} image(s)!`;
+    const bytes = await pdfDoc.save();
+    downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'created-from-images.pdf');
+    showToast('New PDF created!');
+  }
+
+  /* =========================================================
+     5. MERGE MULTIPLE PDFS
+     ========================================================= */
+  document.getElementById('mergePicker').addEventListener('change', async (e) => {
+    for (const file of Array.from(e.target.files)) {
+      state.mergeQueue.push({
+        name: file.name,
+        size: file.size,
+        bytes: await file.arrayBuffer()
+      });
+    }
+    renderMergeList();
+    e.target.value = '';
+  });
+
+  function renderMergeList() {
+    const list = document.getElementById('mergeFileList');
+    list.innerHTML = '';
+    state.mergeQueue.forEach((item, idx) => {
+      const card = document.createElement('div');
+      card.className = 'file-card';
+      card.innerHTML = `
+        <div class="doc-badge" style="width:100%; height:54px; font-size:0.9rem;">PDF #${idx + 1}</div>
+        <div class="file-card-title">${item.name}</div>
+        <div class="file-card-meta">${formatBytes(item.size)}</div>
+        <div class="card-actions">
+          <button class="mini-btn" onclick="moveMergeItem(${idx}, -1)">◀</button>
+          <button class="mini-btn" onclick="moveMergeItem(${idx}, 1)">▶</button>
+          <button class="mini-btn del" onclick="removeMergeItem(${idx})">✕</button>
+        </div>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  function moveMergeItem(idx, dir) {
+    const target = idx + dir;
+    if (target < 0 || target >= state.mergeQueue.length) return;
+    [state.mergeQueue[idx], state.mergeQueue[target]] = [state.mergeQueue[target], state.mergeQueue[idx]];
+    renderMergeList();
+  }
+
+  function removeMergeItem(idx) {
+    state.mergeQueue.splice(idx, 1);
+    renderMergeList();
+  }
+
+  async function mergeQueuedPdfs() {
+    if (state.mergeQueue.length < 2) return showToast('Add at least 2 PDFs to merge');
+    showToast('Merging PDFs...');
+    const { PDFDocument } = PDFLib;
+    const merged = await PDFDocument.create();
+
+    for (const item of state.mergeQueue) {
+      const doc = await PDFDocument.load(item.bytes.slice(0));
+      const pages = await merged.copyPages(doc, doc.getPageIndices());
+      pages.forEach(p => merged.addPage(p));
+    }
+
+    const bytes = await merged.save();
+    downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'merged-document.pdf');
+    showToast('Merged PDF downloaded!');
+  }
+
+  /* =========================================================
+     6. EXTRACT / SPLIT PAGES
+     ========================================================= */
+  async function extractFromActivePdf() {
+    if (!state.activeFile) return;
+    const raw = document.getElementById('splitRangeInput').value.trim();
+    if (!raw) return showToast('Enter page numbers (e.g., 1, 3-5)');
+
+    const max = state.activeFile.numPages;
+    const indices = new Set();
+    raw.split(',').forEach(part => {
+      const p = part.trim();
+      if (p.includes('-')) {
+        const [a, b] = p.split('-').map(Number);
+        for (let i = a; i <= b; i++) if (i >= 1 && i <= max) indices.add(i - 1);
+      } else {
+        const n = Number(p);
+        if (n >= 1 && n <= max) indices.add(n - 1);
+      }
+    });
+
+    if (!indices.size) return showToast('No valid pages in that range');
+
+    const { PDFDocument } = PDFLib;
+    const src = await PDFDocument.load(state.activeFile.bytes.slice(0));
+    const out = await PDFDocument.create();
+    const copied = await out.copyPages(src, Array.from(indices));
+    copied.forEach(p => out.addPage(p));
+
+    const bytes = await out.save();
+    downloadBlob(
+      new Blob([bytes], { type: 'application/pdf' }),
+      state.activeFile.name.replace(/\.pdf$/i, '-extracted.pdf')
+    );
+    showToast(`Extracted ${indices.size} page(s)!`);
   }
 </script>
 
